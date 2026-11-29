@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EXPLORER. | WORLD 02</title>
+<style>
+*{box-sizing:border-box;scroll-behavior:smooth}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;color:white;background:linear-gradient(180deg,#160306 0%,#850e20 50%,#160306 100%)}
+nav{position:fixed;top:0;width:100%;padding:20px 7%;background:#200509;display:flex;justify-content:space-between;align-items:center;z-index:1000}
+.logo{font-size:24px;font-weight:900;letter-spacing:3px}
+.links{display:flex;gap:25px}
+nav a{color:white;text-decoration:none;transition:.3s}
+nav a:hover{color:#ff6565}
+section{min-height:100vh;padding:120px 8% 70px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;scroll-margin-top:60px}
+.tag{color:#ff8585;letter-spacing:6px;font-size:13px;font-weight:bold}
+h1{font-size:clamp(40px,7vw,85px);letter-spacing:-3px;margin:20px 0}
+h2{font-size:28px}
+p{color:#ffcaca;font-size:17px;line-height:1.7;max-width:650px}
+button{background:white;color:#850e20;border:none;padding:13px 25px;border-radius:6px;font-size:15px;font-weight:bold;cursor:pointer;margin:8px;transition:.2s}
+button:hover{background:#ffb4b4;transform:translateY(-2px)}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.45;cursor:default}
+.gate{width:100%;max-width:550px;padding:35px;margin-top:30px;background:rgba(30,0,5,.6);border:1px solid #a83b46;border-radius:15px;box-shadow:0 0 40px #ff000018}
+.coin{width:85px;height:85px;margin:10px auto;border-radius:50%;background:linear-gradient(135deg,#fff1a1,#ffcc00,#b87900);border:5px solid #ffdf65;color:#855000;font-size:45px;font-weight:900;display:grid;place-items:center;box-shadow:0 0 30px #ffd70055}
+input{width:100%;max-width:450px;background:#260609;border:1px solid #b34b4b;color:white;padding:15px;border-radius:6px;font-size:16px;outline:none;margin:10px 0}
+input:focus{border-color:#ff7777;box-shadow:0 0 15px #ff000033}
+input::placeholder{color:#cf9b9b}
+#gameContent{width:100%;max-width:800px}
+[hidden]{display:none!important}
+#locked{padding:40px;border:1px solid #a83b46;border-radius:15px;background:#260609}
+.progress{height:10px;width:100%;background:#35080e;border-radius:20px;overflow:hidden;margin-bottom:25px}
+#fill{height:100%;width:0%;background:linear-gradient(90deg,#ff3030,#ff9090);transition:width .5s}
+.game-card{padding:30px;background:rgba(40,3,9,.8);border:1px solid #a83b46;border-radius:15px;box-shadow:0 0 35px #00000030}
+#arena{min-height:130px;padding:20px 0}
+#status,#gateStatus{min-height:25px;color:#ff9696;font-weight:bold}
+#levels{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:25px}
+.level-box{padding:15px 5px;border-radius:6px;background:#35080e;border:1px solid #77202a}
+.level-box.completed{background:#ffd700;color:#301000;font-weight:bold}
+.level-box.current{background:#ff3030;box-shadow:0 0 15px #ff303077}
+footer{padding:30px;text-align:center;color:#ff9999;letter-spacing:3px;background:#160306}
+@media(max-width:600px){
+nav{padding:15px}
+.logo{font-size:18px}
+.links{gap:12px;font-size:13px}
+.game-card,.gate{padding:20px}
+}
+</style>
+</head>
+<body>
+
+<nav>
+<div class="logo">EXPLORER.</div>
+<div class="links">
+<a href="#home">Home</a>
+<a href="#about">About</a>
+<a href="#games">Games</a>
+</div>
+</nav>
+
+<section id="home">
+<span class="tag">WORLD 02</span>
+<h1>Beyond the unknown.</h1>
+<p>25 new games. One new adventure.</p>
+
+<div id="gate" class="gate">
+<div class="coin">E</div>
+<h2>The Golden Entrance</h2>
+<p>Paste your golden coin link from World 01.</p>
+<input id="coinInput" type="text" placeholder="Paste your coin link..." autocomplete="off">
+<button onclick="unlockWorld()">Unlock World 02</button>
+<p id="gateStatus"></p>
+</div>
+</section>
+
+<section id="about">
+<span class="tag">THE NEXT MISSION</span>
+<h1>About.</h1>
+<p>You completed 50 games and earned the golden coin. Now complete 25 new challenges to finish World 02.</p>
+<button onclick="goGames()">Start Exploring</button>
+</section>
+
+<section id="games">
+<span class="tag">WORLD 02</span>
+<h1>Games.</h1>
+<div id="locked">
+<h2>🔒 WORLD LOCKED</h2>
+<p>Unlock this world using your golden coin.</p>
+</div>
+
+<div id="gameContent" hidden>
+<p id="level"></p>
+<div class="progress"><div id="fill"></div></div>
+<div class="game-card">
+<h2 id="gameTitle"></h2>
+<p id="instructions"></p>
+<div id="arena"></div>
+<p id="status"></p>
+<button onclick="restartGame()">↻ Restart Game</button>
+<button onclick="resetProgress()">Reset All Progress</button>
+</div>
+<div id="levels"></div>
+</div>
+</section>
+
+<footer>EXPLORER. | WORLD 02</footer>
+
+<script>
+(() => {
+function init() {
+const $ = id => document.getElementById(id);
+const A = $('arena');
+const key = 'explorerWorld02';
+const gateKey = key + 'Unlocked';
+const coin = 'https://example.com/world-02?coin=EXPLORER-W01';
+
+let n = 0, unlocked = false;
+let timers = [], epoch = 0, done = false;
+
+try {
+    n = Math.min(25, Math.max(0, parseInt(localStorage.getItem(key)) || 0));
+    unlocked = localStorage.getItem(gateKey) === 'yes';
+} catch {}
+
+const games = [];
+const rand = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+
+function shuffle(a) {
+    a = [...a];
+    for(let i=a.length-1;i>0;i--){
+        let j=rand(0,i);
+        [a[i],a[j]]=[a[j],a[i]];
+    }
+    return a;
+}
+
+function el(t,s='',p=A){
+    let e=document.createElement(t);
+    e.textContent=s;
+    p.append(e);
+    return e;
+}
+
+function btn(s,f,p=A){
+    let b=el('button',s,p);
+    b.onclick=()=>{if(!done&&unlocked)f(b)};
+    return b;
+}
+
+function status(s){
+    $('status').textContent=s;
+}
+
+function clean(){
+    epoch++;
+    timers.forEach(clearTimeout);
+    timers=[];
+    A.replaceChildren();
+}
+
+function later(f,t){
+    let e=epoch;
+    timers.push(setTimeout(()=>{
+        if(e===epoch)f();
+    },t));
+}
+
+function win(){
+    if(done)return;
+    done=true;
+    clean();
+    n++;
+    try{localStorage.setItem(key,n)}catch{}
+    el('h2','VICTORY!');
+    later(load,700);
+}
+
+function add(t,d,f){
+    games.push({t,d,f});
+}
+
+function load(){
+    clean();
+    done=false;
+    status('');
+    $('level').textContent=n===25?
+    '75 / 75 — COMPLETE':`Game ${51+n} / 75`;
+
+    $('fill').style.width=n*4+'%';
+    $('levels').replaceChildren();
+
+    for(let i=0;i<25;i++){
+        el('div',i<n?'✓':51+i,$('levels')).className=
+        'level-box '+(i<n?'completed':i===n?'current':'');
+    }
+
+    if(n===25){
+        $('gameTitle').textContent='WORLD 02 COMPLETE';
+        $('instructions').textContent='All 75 games completed!';
+        el('div','E').className='coin';
+        el('h2','CRIMSON VICTORY');
+        return;
+    }
+
+    let g=games[n];
+    $('gameTitle').textContent=g.t;
+    $('instructions').textContent=g.d;
+    g.f();
+}
+
+function retry(){
+    load();
+    status('Try again!');
+}
+
+function answer(q,a){
+    el('p',q);
+    let i=el('input');
+    i.placeholder='Answer';
+    let f=()=>i.value.trim().toLowerCase()===
+    String(a).toLowerCase()?win():status('Try again');
+    btn('Submit',f);
+    i.onkeydown=e=>{
+        if(e.key==='Enter'&&!done)f();
+    };
+}
+
+function grid(k){
+    let g=el('div');
+    g.style.cssText=`display:grid;grid-template-columns:repeat(${k},1fr);gap:4px;max-width:400px;margin:auto`;
+    return g;
+}
+
+function tile(g,s,f){
+    let b=btn(s,f,g);
+    b.style.cssText='padding:10px 0;margin:0;min-width:0';
+    return b;
+}
+
+// GAME 51
+add('Crystal Switches','Turn on every crystal.',()=>{
+    let a=[true,false,false,false,true];
+    let g=grid(5),bs=[];
+    function draw(){
+        bs.forEach((b,i)=>b.textContent=a[i]?'💎':'○');
+    }
+    for(let i=0;i<5;i++){
+        bs.push(tile(g,'',()=>{
+            for(let j=Math.max(0,i-1);j<=Math.min(4,i+1);j++){
+                a[j]=!a[j];
+            }
+            draw();
+            if(a.every(Boolean))win();
+        }));
+    }
+    draw();
+});
+
+// GAME 52
+add('Roman Vault','Decode the Roman numeral.',()=>{
+    answer('XLVII',47);
+});
+
+// GAME 53
+add('Word Ladder','Change one letter at each step.',()=>{
+    answer('COLD → CORD → ? → WARD → WARM','card');
+});
+
+// GAME 54
+add('Mini Sudoku','Find the missing number.',()=>{
+    answer('3  1  ?  2',4);
+});
+
+// GAME 55
+add('Tower Builder','Stack five blocks from largest to smallest.',()=>{
+    let p=5;
+    shuffle([1,2,3,4,5]).forEach(v=>{
+        btn('▰'.repeat(v),b=>{
+            if(v!==p)return retry();
+            b.disabled=true;
+            if(--p===0)win();
+        });
+    });
+});
+
+// GAME 56
+add('Orbit Catch','Catch the dot in the green zone three times.',()=>{
+    let p=0,k=0,caught=false,g=grid(8),bs=[];
+    for(let i=0;i<8;i++)bs.push(tile(g,'·',()=>{}));
+
+    function tick(){
+        caught=false;
+        bs.forEach((b,i)=>{
+            b.textContent=i===p?'●':'·';
+            b.style.background=i===3?'#4ade80':'white';
+        });
+        p=(p+1)%8;
+        later(tick,220);
+    }
+
+    btn('Catch',()=>{
+        if((p+7)%8===3&&!caught){
+            caught=true;
+            if(++k===3)win();
+            else status(k+'/3');
+        }else status('Miss');
+    });
+    tick();
+});
+
+// GAME 57
+add('Fraction Forge','Enter the simplified fraction.',()=>{
+    answer('1/4 + 1/2','3/4');
+});
+
+// GAME 58
+add('Mirror Grid','Choose the left-right mirror of ↗.',()=>{
+    shuffle(['↖','↘','↙','↑']).forEach(v=>{
+        btn(v,()=>v==='↖'?win():status('Try again'));
+    });
+});
+
+// GAME 59
+add('River Crossing','Move the fox, chicken and grain across safely.',()=>{
+    let side=0,a=[0,0,0];
+    let names=['Fox','Chicken','Grain'];
+    let h=el('p');
+
+    function draw(){
+        h.textContent=
+        'Left: '+names.filter((_,i)=>!a[i]).join(', ')+
+        ' | Right: '+names.filter((_,i)=>a[i]).join(', ')+
+        ' | Boat: '+(side?'Right':'Left');
+    }
+
+    function move(i){
+        if(i>=0&&a[i]!==side)return;
+        if(i>=0)a[i]=1-side;
+        side=1-side;
+        let o=1-side;
+
+        if((a[0]===o&&a[1]===o)||
+           (a[1]===o&&a[2]===o))return retry();
+
+        draw();
+        if(a.every(Boolean)&&side)win();
+    }
+
+    names.forEach((s,i)=>btn(s,()=>move(i)));
+    btn('Cross alone',()=>move(-1));
+    draw();
+});
+
+// GAME 60
+add('Anagram Duel','Rearrange LISTEN to mean quiet.',()=>{
+    answer('LISTEN','silent');
+});
+
+// GAME 61
+add('Compass Trail','Follow north, east, east, south, west.',()=>{
+    let p=12,g=grid(5),bs=[];
+    let seq=[-5,1,1,5,-1],i=0;
+
+    for(let j=0;j<25;j++)bs.push(tile(g,'·',()=>{}));
+
+    function draw(){
+        bs.forEach((b,j)=>b.textContent=j===p?'🧭':'·');
+    }
+
+    [['N',-5],['E',1],['S',5],['W',-1]].forEach(([s,d])=>{
+        btn(s,()=>{
+            if(d!==seq[i])return retry();
+            p+=d;
+            draw();
+            if(++i===5)win();
+        });
+    });
+    draw();
+});
+
+// GAME 62
+add('Prime Patrol','Select every prime number.',()=>{
+    let left=4;
+    shuffle([2,3,5,7,9,12,15,21]).forEach(v=>{
+        btn(v,b=>{
+            if(![2,3,5,7].includes(v))return retry();
+            b.disabled=true;
+            if(--left===0)win();
+        });
+    });
+});
+
+// GAME 63
+add('Caesar Cipher','Each letter was shifted forward by one.',()=>{
+    answer('SFE','red');
+});
+
+// GAME 64
+add('Water Jugs','Measure exactly four liters.',()=>{
+    let a=0,b=0,h=el('h2');
+
+    function draw(){
+        h.textContent=`5L jug: ${a} | 3L jug: ${b}`;
+        if(a===4)win();
+    }
+
+    [
+        ['Fill 5L',()=>a=5],
+        ['Fill 3L',()=>b=3],
+        ['Empty 5L',()=>a=0],
+        ['Empty 3L',()=>b=0],
+        ['5L → 3L',()=>{
+            let t=Math.min(a,3-b);
+            a-=t;b+=t;
+        }],
+        ['3L → 5L',()=>{
+            let t=Math.min(b,5-a);
+            b-=t;a+=t;
+        }]
+    ].forEach(([s,f])=>btn(s,()=>{
+        f();draw();
+    }));
+    draw();
+});
+
+// GAME 65
+add('Color Code','Crack the three-digit code.',()=>{
+    answer('First is 2. Second is twice the first. Third is their sum.',246);
+});
+
+// GAME 66
+add('Gravity Drop','Catch four falling gems.',()=>{
+    let c=el('canvas');
+    c.width=320;
+    c.height=200;
+    c.style.cssText='max-width:100%;background:#210309;touch-action:none';
+
+    let x=c.getContext('2d');
+    let p=160,gx=rand(15,305),y=0,k=0;
+
+    c.onpointermove=e=>{
+        let r=c.getBoundingClientRect();
+        p=(e.clientX-r.left)*320/r.width;
+    };
+
+    function tick(){
+        y+=4;
+        if(y>=175){
+            if(Math.abs(p-gx)<35&&++k===4)return win();
+            y=0;
+            gx=rand(15,305);
+        }
+        x.clearRect(0,0,320,200);
+        x.fillStyle='gold';
+        x.fillRect(gx-6,y,12,12);
+        x.fillStyle='white';
+        x.fillRect(p-30,180,60,12);
+        status(k+'/4');
+        later(tick,25);
+    }
+    tick();
+});
+
+// GAME 67
+add('Equation Lock','Find x.',()=>{
+    answer('3x + 7 = 28',7);
+});
+
+// GAME 68
+add('Bridge Builder','Choose three planks totaling 18.',()=>{
+    let a=[],h=el('p','0 / 18');
+
+    [2,4,5,8,9,11].forEach(v=>{
+        btn(v,b=>{
+            a.push(v);
+            b.disabled=true;
+            let s=a.reduce((x,y)=>x+y,0);
+            h.textContent=s+'/18';
+            if(a.length===3)s===18?win():retry();
+        });
+    });
+});
+
+// GAME 69
+add('Memory Coordinates','Remember the three marked cells.',()=>{
+    let a=shuffle([...Array(16).keys()]).slice(0,3);
+    let g=grid(4),ready=false,k=0,bs=[];
+
+    for(let i=0;i<16;i++){
+        bs.push(tile(g,a.includes(i)?'★':'·',b=>{
+            if(!ready)return;
+            if(!a.includes(i))return retry();
+            b.disabled=true;
+            b.textContent='★';
+            if(++k===3)win();
+        }));
+    }
+
+    later(()=>{
+        bs.forEach(b=>b.textContent='?');
+        ready=true;
+    },2200);
+});
+
+// GAME 70
+add('Logic Doors','Exactly one statement is true.',()=>{
+    el('p','A: Treasure is in B.');
+    el('p','B: Treasure is not in B.');
+    el('p','C: Treasure is not in A.');
+
+    ['A','B','C'].forEach(v=>{
+        btn(v,()=>v==='A'?win():status('Try again'));
+    });
+});
+
+// GAME 71
+add('Hex Decoder','Convert hexadecimal FF to decimal.',()=>{
+    answer('FF',255);
+});
+
+// GAME 72
+add('Rhythm Tap','Tap four times with gaps of 400–800 ms.',()=>{
+    let last=0,k=0;
+    btn('TAP',()=>{
+        let t=performance.now();
+
+        if(last&&(t-last<400||t-last>800)){
+            k=0;last=0;
+            return status('Restart rhythm');
+        }
+
+        last=t;
+        status(++k+'/4');
+        if(k===4)win();
+    });
+});
+
+// GAME 73
+add('Path Painter','Visit every cell exactly once.',()=>{
+    let g=grid(3),p=0;
+    let seen=new Set([0]);
+
+    for(let i=0;i<9;i++){
+        tile(g,i===0?'✓':'·',b=>{
+            if(seen.has(i))return;
+
+            if(Math.abs(i%3-p%3)+
+               Math.abs(Math.floor(i/3)-Math.floor(p/3))!==1)return;
+
+            p=i;
+            seen.add(i);
+            b.textContent='✓';
+
+            if(seen.size===9)win();
+        });
+    }
+    btn('Clear path',retry);
+});
+
+// GAME 74
+add('Clock Master','Find the smaller angle between the clock hands.',()=>{
+    answer('3:30 — Angle in degrees?',75);
+});
+
+// GAME 75
+add('Crimson Finale','Solve the three final locks.',()=>{
+    let q=[
+        ['12 × 12',144],
+        ['Opposite of north','south'],
+        ['Number of games across both worlds',75]
+    ];
+
+    let i=0,h=el('p',q[0][0]),v=el('input');
+
+    btn('Unlock',()=>{
+        if(v.value.trim().toLowerCase()!==String(q[i][1])){
+            return status('Try again');
+        }
+
+        if(++i===3)return win();
+
+        h.textContent=q[i][0];
+        v.value='';
+        status(i+'/3');
+    });
+});
+
+function show(){
+    $('locked').hidden=unlocked;
+    $('gameContent').hidden=!unlocked;
+    $('gate').hidden=unlocked;
+
+    if(unlocked)load();
+}
+
+window.goGames=()=>{
+    $('games').scrollIntoView({behavior:'smooth'});
+};
+
+window.unlockWorld=()=>{
+    if($('coinInput').value.trim()!==coin){
+        $('gateStatus').textContent='Invalid coin link.';
+        return;
+    }
+
+    unlocked=true;
+
+    try{
+        localStorage.setItem(gateKey,'yes');
+    }catch{}
+
+    show();
+    window.goGames();
+};
+
+window.restartGame=()=>{
+    if(unlocked&&!done)load();
+};
+
+window.resetProgress=()=>{
+    if(unlocked&&confirm(
+        'Reset all 25 games? Your World 02 progress will be lost.'
+    )){
+        n=0;
+
+        try{
+            localStorage.removeItem(key);
+        }catch{}
+
+        load();
+    }
+};
+
+if(games.length!==25){
+    throw Error('Game count error');
+}
+
+show();
+}
+
+if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',init);
+}else{
+    init();
+}
+})();
+</script>
+</body>
+</html>
